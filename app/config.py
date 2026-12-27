@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     app_name: str = "MaintAI"
     environment: str = "local"
     log_level: str = "INFO"
+    http_timeout_seconds: float = 10.0
 
 
 @lru_cache

@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Annotated
 from uuid import UUID, uuid4
@@ -49,7 +49,7 @@ class AskResponse(BaseModel):
     answer: str
     confidence: Confidence
     citations: list[Citation] = Field(default_factory=list)
-    answered_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    answered_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     @model_validator(mode="after")
     def high_confidence_needs_citation(self) -> "AskResponse":
