@@ -8,12 +8,22 @@ def test_health(client):
 
 
 def test_ask_valid_request(client):
-    response = client.post("/ask", json={"question": "What is the torque for the fuel pump fitting?"})
+    response = client.post(
+        "/ask", json={"question": "What is the torque for the fuel pump fitting?"}
+    )
     assert response.status_code == 200
     body = response.json()
-    assert body["answer"] == "fake answer to: What is the torque for the fuel pump fitting?"
+    assert (
+        "<question>What is the torque for the fuel pump fitting?</question>"
+        in body["answer"]
+    )
     assert body["confidence"] == "low"
-    assert body["usage"] == {"model": "fake-model", "input_tokens": 10, "output_tokens": 5}
+    assert body["usage"] == {
+        "model": "fake-model",
+        "prompt_version": "ask-v2",
+        "input_tokens": 10,
+        "output_tokens": 5,
+    }
 
 
 @pytest.mark.parametrize(

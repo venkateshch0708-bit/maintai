@@ -3,13 +3,11 @@ from contextlib import asynccontextmanager
 
 import httpx
 from fastapi import FastAPI
+from openai import AsyncOpenAI
 
 from app.api.ask import router as ask_router
 from app.api.health import router as health_router
 from app.config import get_settings
-
-from openai import AsyncOpenAI
-
 from app.services.llm import LLMClient
 
 

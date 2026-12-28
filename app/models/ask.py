@@ -43,8 +43,10 @@ class Citation(BaseModel):
     page: int = Field(ge=1)
     snippet: str = Field(max_length=500)
 
+
 class Usage(BaseModel):
     model: str
+    prompt_version: str
     input_tokens: int
     output_tokens: int
 

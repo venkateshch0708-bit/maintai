@@ -11,7 +11,12 @@ from app.services.llm import LLMResult
 
 class FakeLLM:
     async def complete(self, system: str, user: str) -> LLMResult:
-        return LLMResult(text=f"fake answer to: {user}", model="fake-model", input_tokens=10, output_tokens=5)
+        return LLMResult(
+            text=f"fake answer to: {user}",
+            model="fake-model",
+            input_tokens=10,
+            output_tokens=5,
+        )
 
 
 @pytest.fixture
