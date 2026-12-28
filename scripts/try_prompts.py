@@ -3,6 +3,7 @@ import asyncio
 from openai import AsyncOpenAI
 
 from app.config import get_settings
+from app.models.llm import LLMAnswer
 from app.prompts.ask import PROMPT_VERSION, SYSTEM_PROMPT, build_user_message
 from app.services.llm import LLMClient
 
@@ -26,13 +27,21 @@ async def main() -> None:
         max_output_tokens=settings.llm_max_output_tokens,
     )
     results = await asyncio.gather(
-        *(llm.complete(SYSTEM_PROMPT, build_user_message(q, a)) for q, a in QUESTIONS)
+        *(
+            llm.parse(SYSTEM_PROMPT, build_user_message(q, a), LLMAnswer)
+            for q, a in QUESTIONS
+        )
     )
     total_in = total_out = 0
     for (question, _), result in zip(QUESTIONS, results):
         total_in += result.input_tokens
         total_out += result.output_tokens
-        print(f"\nQ: {question}\nA: {result.text}")
+        out = result.output
+        print(f"\nQ: {question}")
+        print(
+            f"   status={out.status} confidence={out.confidence} manual={out.manual_reference}"
+        )
+        print(f"A: {out.answer}")
         print(f"   ({result.input_tokens} in / {result.output_tokens} out)")
     print(f"\n{PROMPT_VERSION}: {total_in} input + {total_out} output tokens in total")
     await llm.close()

@@ -18,6 +18,12 @@ class Confidence(StrEnum):
     LOW = "low"
 
 
+class AnswerStatus(StrEnum):
+    ANSWERED = "answered"
+    NEEDS_MANUAL = "needs_manual"
+    OUT_OF_SCOPE = "out_of_scope"
+
+
 class AskRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
@@ -55,6 +61,8 @@ class AskResponse(BaseModel):
     request_id: UUID = Field(default_factory=uuid4)
     answer: str
     confidence: Confidence
+    status: AnswerStatus = AnswerStatus.ANSWERED
+    manual_reference: str | None = None
     citations: list[Citation] = Field(default_factory=list)
     answered_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     usage: Usage | None = None

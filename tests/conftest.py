@@ -1,3 +1,7 @@
+import os
+
+os.environ.setdefault("OPENAI_API_KEY", "test-key")
+
 from collections.abc import Iterator
 
 import pytest
@@ -6,13 +10,27 @@ from fastapi.testclient import TestClient
 from app.config import get_settings
 from app.deps import get_llm
 from app.main import create_app
-from app.services.llm import LLMResult
+from app.models.ask import AnswerStatus, Confidence
+from app.models.llm import LLMAnswer
+from app.services.llm import ParsedResult
 
 
 class FakeLLM:
-    async def complete(self, system: str, user: str) -> LLMResult:
-        return LLMResult(
-            text=f"fake answer to: {user}",
+    def __init__(self) -> None:
+        self.next_output = LLMAnswer(
+            status=AnswerStatus.ANSWERED,
+            answer="Fake answer.",
+            confidence=Confidence.MEDIUM,
+            manual_reference=None,
+        )
+        self.last_system: str | None = None
+        self.last_user: str | None = None
+
+    async def parse(self, system, user, output_type):
+        self.last_system = system
+        self.last_user = user
+        return ParsedResult(
+            output=self.next_output,
             model="fake-model",
             input_tokens=10,
             output_tokens=5,
@@ -20,12 +38,16 @@ class FakeLLM:
 
 
 @pytest.fixture
-def client(monkeypatch) -> Iterator[TestClient]:
-    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+def fake_llm() -> FakeLLM:
+    return FakeLLM()
+
+
+@pytest.fixture
+def client(monkeypatch, fake_llm) -> Iterator[TestClient]:
     monkeypatch.setenv("ENVIRONMENT", "test")
     get_settings.cache_clear()
     app = create_app()
-    app.dependency_overrides[get_llm] = lambda: FakeLLM()
+    app.dependency_overrides[get_llm] = lambda: fake_llm
     with TestClient(app) as test_client:
         yield test_client
     get_settings.cache_clear()
