@@ -43,6 +43,11 @@ class Citation(BaseModel):
     page: int = Field(ge=1)
     snippet: str = Field(max_length=500)
 
+class Usage(BaseModel):
+    model: str
+    input_tokens: int
+    output_tokens: int
+
 
 class AskResponse(BaseModel):
     request_id: UUID = Field(default_factory=uuid4)
@@ -50,6 +55,7 @@ class AskResponse(BaseModel):
     confidence: Confidence
     citations: list[Citation] = Field(default_factory=list)
     answered_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    usage: Usage | None = None
 
     @model_validator(mode="after")
     def high_confidence_needs_citation(self) -> "AskResponse":
