@@ -1,3 +1,4 @@
+from collections.abc import AsyncIterator
 from dataclasses import dataclass
 
 from openai import AsyncOpenAI
@@ -19,6 +20,13 @@ class LLMResult:
 @dataclass
 class ParsedResult[T: BaseModel]:
     output: T
+    model: str
+    input_tokens: int
+    output_tokens: int
+
+
+@dataclass
+class StreamDone:
     model: str
     input_tokens: int
     output_tokens: int
@@ -67,6 +75,28 @@ class LLMClient:
             input_tokens=usage.input_tokens if usage else 0,
             output_tokens=usage.output_tokens if usage else 0,
         )
+
+    async def stream(self, system: str, user: str) -> AsyncIterator[str | StreamDone]:
+        stream = await self._client.responses.create(
+            model=self._model,
+            instructions=system,
+            input=user,
+            max_output_tokens=self._max_output_tokens,
+            stream=True,
+        )
+        try:
+            async for event in stream:
+                if event.type == "response.output_text.delta":
+                    yield event.delta
+                elif event.type == "response.completed":
+                    usage = event.response.usage
+                    yield StreamDone(
+                        model=event.response.model,
+                        input_tokens=usage.input_tokens if usage else 0,
+                        output_tokens=usage.output_tokens if usage else 0,
+                    )
+        finally:
+            await stream.close()
 
     async def close(self) -> None:
         await self._client.close()

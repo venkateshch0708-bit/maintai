@@ -12,7 +12,7 @@ from app.deps import get_llm
 from app.main import create_app
 from app.models.ask import AnswerStatus, Confidence
 from app.models.llm import LLMAnswer
-from app.services.llm import ParsedResult
+from app.services.llm import ParsedResult, StreamDone
 
 
 class FakeLLM:
@@ -23,6 +23,8 @@ class FakeLLM:
             confidence=Confidence.MEDIUM,
             manual_reference=None,
         )
+        self.stream_chunks = ["The APU ", "supplies power."]
+        self.stream_error: Exception | None = None
         self.last_system: str | None = None
         self.last_user: str | None = None
 
@@ -35,6 +37,15 @@ class FakeLLM:
             input_tokens=10,
             output_tokens=5,
         )
+
+    async def stream(self, system, user):
+        self.last_system = system
+        self.last_user = user
+        for chunk in self.stream_chunks:
+            yield chunk
+        if self.stream_error is not None:
+            raise self.stream_error
+        yield StreamDone(model="fake-model", input_tokens=10, output_tokens=5)
 
 
 @pytest.fixture
